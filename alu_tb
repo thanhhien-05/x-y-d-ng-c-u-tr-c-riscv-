@@ -1,0 +1,67 @@
+`timescale 1ns/1ps
+module alu_tb;
+    reg  [31:0] a, b;
+    reg  [2:0]  ctl;
+    wire [31:0] y;
+    wire        zero;
+    integer errors = 0, tests = 0, i;
+
+    alu dut (.a(a), .b(b), .alucontrol(ctl), .aluresult(y), .zero(zero));
+
+    // Mo hinh tham chieu viet doc lap
+    function [31:0] ref_alu(input [31:0] x, input [31:0] z, input [2:0] c);
+        case (c)
+            3'b000: ref_alu = x & z;
+            3'b001: ref_alu = x | z;
+            3'b010: ref_alu = x + z;
+            3'b100: ref_alu = x & ~z;
+            3'b101: ref_alu = x | ~z;
+            3'b110: ref_alu = x - z;
+            3'b111: ref_alu = ($signed(x) < $signed(z)) ? 32'd1 : 32'd0;
+            default: ref_alu = 32'd0;
+        endcase
+    endfunction
+
+    task check(input [31:0] x, input [31:0] z, input [2:0] c);
+        reg [31:0] exp;
+        begin
+            a = x; b = z; ctl = c; #10;
+            exp = ref_alu(x, z, c);
+            tests = tests + 1;
+            if (y !== exp || zero !== (exp == 0)) begin
+                errors = errors + 1;
+                $display("FAIL ctl=%b a=%h b=%h : y=%h zero=%b, expected y=%h zero=%b",
+                         c, x, z, y, zero, exp, (exp == 0));
+            end
+        end
+    endtask
+
+    initial begin
+        $dumpfile("alu_tb.vcd");
+        $dumpvars(0, alu_tb);
+
+        // --- Directed: moi phep toan, de doc tren waveform ---
+        check(32'h0000_000F, 32'h0000_00F0, 3'b000); // AND  -> 0, zero=1
+        check(32'h0000_000F, 32'h0000_00F0, 3'b001); // OR   -> 0xFF
+        check(32'd7,         32'd5,         3'b010); // ADD  -> 12
+        check(32'd7,         32'd5,         3'b110); // SUB  -> 2
+        check(32'd5,         32'd5,         3'b110); // SUB  -> 0, zero=1 (beq)
+        check(32'd3,         32'd9,         3'b111); // SLT  -> 1
+        check(32'd9,         32'd3,         3'b111); // SLT  -> 0
+        check(32'hFFFF_FFFF, 32'd1,         3'b111); // SLT: -1 < 1 -> 1 (co dau)
+        check(32'hFFFF_FFFF, 32'd1,         3'b010); // ADD tran so -> 0, zero=1
+        check(32'h0000_00FF, 32'h0000_0F0F, 3'b100); // A & ~B
+        check(32'h0000_00FF, 32'h0000_0F0F, 3'b101); // A | ~B
+        check(32'h7FFF_FFFF, 32'h8000_0000, 3'b111); // SLT bien: max_pos < min_neg -> 0
+        check(32'h8000_0000, 32'h7FFF_FFFF, 3'b111); // SLT bien: min_neg < max_pos -> 1
+        check(32'h1234_5678, 32'h9ABC_DEF0, 3'b011); // ma khong dung -> 0
+
+        // --- Ngau nhien: 5000 vector x moi ma dieu khien ---
+        for (i = 0; i < 5000; i = i + 1)
+            check($random, $random, i % 8);
+
+        $display("---- %0d tests, %0d errors ----", tests, errors);
+        if (errors == 0) $display("ALL TESTS PASSED");
+        $finish;
+    end
+endmodule
