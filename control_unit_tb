@@ -1,0 +1,48 @@
+// Code your testbench here
+// or browse Examples
+`timescale 1ns/1ps
+module control_unit_tb;
+    reg  [5:0] op, funct;
+    wire       memtoreg, memwrite, branch, alusrc, regdst, regwrite;
+    wire [2:0] alucontrol;
+    integer errors = 0, tests = 0;
+
+    control_unit dut (.op(op), .funct(funct), .memtoreg(memtoreg), .memwrite(memwrite),
+                      .branch(branch), .alusrc(alusrc), .regdst(regdst),
+                      .regwrite(regwrite), .alucontrol(alucontrol));
+
+    // So sanh theo thu tu {regwrite,regdst,alusrc,branch,memwrite,memtoreg,alucontrol}
+    // dung !== de kiem tra ca gia tri don't care (x)
+    task check(input [5:0] o, input [5:0] f, input [8:0] exp, input [255:0] name);
+        reg [8:0] got;
+        begin
+            op = o; funct = f; #10;
+            got = {regwrite, regdst, alusrc, branch, memwrite, memtoreg, alucontrol};
+            tests = tests + 1;
+            if (got !== exp) begin
+                errors = errors + 1;
+                $display("FAIL %0s: got %b expected %b", name, got, exp);
+            end else
+                $display("PASS %0s: %b", name, got);
+        end
+    endtask
+
+    initial begin
+        //                       RW RD AS BR MW MR ALUctl
+        check(6'b000000, 6'b100000, 9'b1_1_0_0_0_0_010, "add");
+        check(6'b000000, 6'b100010, 9'b1_1_0_0_0_0_110, "sub");
+        check(6'b000000, 6'b100100, 9'b1_1_0_0_0_0_000, "and");
+        check(6'b000000, 6'b100101, 9'b1_1_0_0_0_0_001, "or ");
+        check(6'b000000, 6'b101010, 9'b1_1_0_0_0_0_111, "slt");
+        check(6'b100011, 6'b000000, 9'b1_0_1_0_0_1_010, "lw ");
+        check(6'b101011, 6'b000000, 9'b0_x_1_0_1_x_010, "sw ");
+        check(6'b000100, 6'b000000, 9'b0_x_0_1_0_x_110, "beq");
+        check(6'b001000, 6'b000000, 9'b1_0_1_0_0_0_010, "addi");
+        // funct khong duoc dung khi khong phai R-type
+        check(6'b100011, 6'b100010, 9'b1_0_1_0_0_1_010, "lw funct bo qua");
+
+        $display("---- %0d tests, %0d errors ----", tests, errors);
+        if (errors == 0) $display("ALL TESTS PASSED");
+        $finish;
+    end
+endmodule
