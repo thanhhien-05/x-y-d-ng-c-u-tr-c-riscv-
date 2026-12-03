@@ -37,4 +37,8 @@ module control_unit (
             endcase
         endcase
     end
+initial begin
+  $dumpfile("dump.vcd");
+  $dumpvars(0);
+end
 endmodule
