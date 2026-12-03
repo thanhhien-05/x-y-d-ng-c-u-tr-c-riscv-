@@ -1,0 +1,32 @@
+// ALU 32 bit (Muc 5.2.4 / Bang 5.1, dung trong Hinh 7.5)
+// alucontrol: 000 AND | 001 OR | 010 ADD | 100 A&~B | 101 A|~B | 110 SUB | 111 SLT
+// 011: khong dung (ket qua 0)
+module alu (
+    input  [31:0] a, b,          // SrcA, SrcB
+    input  [2:0]  alucontrol,
+    output reg [31:0] aluresult,
+    output        zero
+);
+    // alucontrol[2] = 1 -> dao B va cong them 1 (A - B, A & ~B, A | ~B)
+    wire [31:0] b_in = alucontrol[2] ? ~b : b;
+    wire [31:0] sum  = a + b_in + alucontrol[2];
+
+    // SLT co dau, xu ly dung ca khi tran so: A<B <=> sum[31] XOR overflow
+    wire overflow = (a[31] != b[31]) & (sum[31] != a[31]);
+    wire slt      = sum[31] ^ overflow;
+
+    always @(*) begin
+        case (alucontrol)
+            3'b000: aluresult = a & b_in;
+            3'b001: aluresult = a | b_in;
+            3'b010: aluresult = sum;
+            3'b100: aluresult = a & b_in;
+            3'b101: aluresult = a | b_in;
+            3'b110: aluresult = sum;
+            3'b111: aluresult = {31'b0, slt};
+            default: aluresult = 32'b0;
+        endcase
+    end
+
+    assign zero = (aluresult == 32'b0);
+endmodule
