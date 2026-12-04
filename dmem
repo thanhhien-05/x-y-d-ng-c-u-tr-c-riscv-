@@ -1,0 +1,16 @@
+// Code your design here
+// Data Memory (Hinh 7.1 / HDL Example 7.14)
+// 1 cong doc/ghi. Ghi dong bo o suon len clock khi we=1; doc to hop.
+// Dia chi theo byte, du lieu 4 byte -> dung a[7:2] de chon tu (64 tu).
+module dmem (
+    input         clk, we,
+    input  [31:0] a, wd,
+    output [31:0] rd
+);
+    reg [31:0] RAM [0:63];
+
+    assign rd = RAM[a[7:2]];        // doc to hop
+
+    always @(posedge clk)
+        if (we) RAM[a[7:2]] <= wd;  // ghi dong bo
+endmodule
