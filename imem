@@ -1,0 +1,24 @@
+// Instruction Memory (Hinh 7.1 / HDL Example 7.15)
+// ROM chi doc, doc to hop (khong can clock). Nap ma may tu file memfile.dat.
+// Dia chi theo byte, lenh 4 byte -> dung a[7:2] de chon tu (64 lenh).
+module imem (
+    input  [5:0]  a,      // a = pc[7:2]
+    output [31:0] rd
+);
+    reg [31:0] RAM [0:63];
+
+    initial
+        $readmemh("memfile.dat", RAM);
+
+    assign rd = RAM[a];   // doc to hop
+initial begin
+    RAM[0] = 32'h20020005;
+    RAM[1] = 32'h2003000c;
+    RAM[2] = 32'h2067fff7;
+    RAM[3] = 32'h00e22025;
+    RAM[4] = 32'h00642824;
+    RAM[5] = 32'h00a42820;
+    RAM[6] = 32'h10a7000a;
+    RAM[7] = 32'h0064202a;
+end
+endmodule
