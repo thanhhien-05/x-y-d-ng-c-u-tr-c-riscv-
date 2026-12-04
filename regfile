@@ -1,0 +1,20 @@
+// Register File (Hinh 7.1 / HDL Example 7.6)
+// 32 thanh ghi 32 bit, 2 cong doc to hop, 1 cong ghi dong bo (suon len clock).
+// Thanh ghi $0 luon bang 0 (dac tinh kien truc MIPS).
+module regfile (
+    input         clk,
+    input         we3,          // write enable (RegWrite)
+    input  [4:0]  ra1, ra2, wa3,// 2 dia chi doc, 1 dia chi ghi
+    input  [31:0] wd3,          // du lieu ghi
+    output [31:0] rd1, rd2      // du lieu doc
+);
+    reg [31:0] rf [0:31];
+
+    // Ghi dong bo o suon len clock
+    always @(posedge clk)
+        if (we3) rf[wa3] <= wd3;
+
+    // Doc to hop; doc thanh ghi 0 luon ra 0
+    assign rd1 = (ra1 != 5'b0) ? rf[ra1] : 32'b0;
+    assign rd2 = (ra2 != 5'b0) ? rf[ra2] : 32'b0;
+endmodule
