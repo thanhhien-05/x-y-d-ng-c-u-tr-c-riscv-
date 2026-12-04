@@ -1,0 +1,61 @@
+// Code your testbench here
+// or browse Examples
+`timescale 1ns/1ps
+module dmem_tb;
+    reg         clk, we;
+    reg  [31:0] a, wd;
+    wire [31:0] rd;
+    integer errors = 0, tests = 0;
+
+    dmem dut (.clk(clk), .we(we), .a(a), .wd(wd), .rd(rd));
+
+    always #5 clk = ~clk;
+
+    task wr(input [31:0] addr, input [31:0] data);
+        begin
+            @(negedge clk); we = 1; a = addr; wd = data;
+            @(negedge clk); we = 0;   // ghi da xay ra o posedge xen giua
+        end
+    endtask
+
+    task rd_check(input [31:0] addr, input [31:0] exp);
+        begin
+            a = addr; #1;
+            tests = tests + 1;
+            if (rd !== exp) begin
+                errors = errors + 1;
+                $display("FAIL read a=%h : rd=%h expected %h", addr, rd, exp);
+            end else
+                $display("PASS read a=%h : rd=%h", addr, rd);
+        end
+    endtask
+
+    initial begin
+        $dumpfile("dmem_tb.vcd"); $dumpvars(0, dmem_tb);
+        clk = 0; we = 0; a = 0; wd = 0;
+
+        wr(32'd0,  32'hCAFE_BABE);
+        wr(32'd4,  32'h0000_002A);
+        wr(32'd84, 32'h0000_0007);  // dia chi sw dung trong testbench cua sach
+
+        rd_check(32'd0,  32'hCAFE_BABE);
+        rd_check(32'd4,  32'h0000_002A);
+        rd_check(32'd84, 32'h0000_0007);
+
+        // we=0 thi khong duoc ghi de
+        @(negedge clk); we = 0; a = 32'd0; wd = 32'hDEAD_DEAD;
+        @(negedge clk);
+        rd_check(32'd0, 32'hCAFE_BABE); // van giu gia tri cu
+
+        // Dia chi theo byte: 0 va 3 cung mot tu (a[7:2]=0)
+        rd_check(32'd3, 32'hCAFE_BABE);
+
+        $display("---- %0d tests, %0d errors ----", tests, errors);
+        if (errors == 0) $display("ALL TESTS PASSED");
+        $finish;
+    end
+  initial begin
+  $dumpfile("dump.vcd");
+  $dumpvars(0);
+end
+endmodule
