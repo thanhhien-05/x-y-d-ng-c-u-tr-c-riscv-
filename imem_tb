@@ -1,0 +1,36 @@
+`timescale 1ns/1ps
+module imem_tb;
+    reg  [5:0]  a;
+    wire [31:0] rd;
+    integer errors = 0, tests = 0;
+
+    imem dut (.a(a), .rd(rd));
+
+    task check(input [5:0] addr, input [31:0] exp);
+        begin
+            a = addr; #10;
+            tests = tests + 1;
+            if (rd !== exp) begin
+                errors = errors + 1;
+                $display("FAIL a=%0d : rd=%h expected %h", addr, rd, exp);
+            end else
+                $display("PASS a=%0d : rd=%h", addr, rd);
+        end
+    endtask
+
+    initial begin
+        $dumpfile("imem_tb.vcd"); $dumpvars(0, imem_tb);
+        // Doc tung lenh, so voi memfile.dat (dia chi la pc[7:2] = pc/4)
+        check(6'd0, 32'h20020005); // addi $2,$0,5
+        check(6'd1, 32'h2003000c); // addi $3,$0,12
+        check(6'd2, 32'h2067fff7); // addi $7,$3,-9
+        check(6'd3, 32'h00e22025); // or   $4,$7,$2
+        check(6'd7, 32'h0064202a); // slt  $4,$3,$4
+        // Doc to hop: doi dia chi -> rd doi ngay trong cung buoc thoi gian
+        a = 6'd0; #2; if (rd !== 32'h20020005) begin errors=errors+1;
+            $display("FAIL doc to hop"); end
+        $display("---- %0d tests, %0d errors ----", tests, errors);
+        if (errors == 0) $display("ALL TESTS PASSED");
+        $finish;
+    end
+endmodule
